@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ELO LAB 助手</string>
+    <string name="service_label">ELO LAB 自动采集</string>
+    <string name="service_desc">在观将台·队员对比页面显示「开始采集」悬浮球，自动逐个打开 10 名选手的个人主页读取数据，并送入 ELO LAB 实时胜率分析。只读取界面文本、只点击当前对局的 10 名选手。</string>
+</resources>

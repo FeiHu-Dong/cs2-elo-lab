@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ELO LAB：面向完美世界竞技平台 CS2 天梯的本地胜率与 ELO 分析工具">
+  <title>ELO LAB · 完美世界 CS2 天梯分析</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%230b1626'/%3E%3Cpath d='M20 5l12 7v14l-12 7-12-7V12z' fill='none' stroke='%232ee6c5' stroke-width='2'/%3E%3Cpath d='M12 25l5-6 4 4 7-8' fill='none' stroke='%232ee6c5' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div class="bg-decor" aria-hidden="true"></div>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <defs>
+            <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#2ee6c5"/><stop offset="1" stop-color="#4da3ff"/>
+            </linearGradient>
+          </defs>
+          <path d="M20 2.8l15 8.7v17L20 37.2 5 28.5v-17z" fill="rgba(46,230,197,.08)" stroke="url(#brandGrad)" stroke-width="1.6"/>
+          <path d="M11 25.5l6-7.2 4.2 4.2L29 13" fill="none" stroke="url(#brandGrad)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="29" cy="13" r="2.5" fill="#2ee6c5"/>
+        </svg>
+        <div class="brand-text">
+          <strong>ELO LAB</strong>
+          <span>PWA CS2 天梯分析</span>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="主导航">
+        <button class="nav-item active" data-page="single">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+          <span>单局分析</span>
+        </button>
+        <button class="nav-item" data-page="global">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 7-8"/><path d="M14 7h6v6"/></svg>
+          <span>全局分析</span>
+        </button>
+        <button class="nav-item" data-page="live">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+          <span>实时胜率</span>
+        </button>
+        <button class="nav-item" data-page="data">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
+          <span>数据管理</span>
+        </button>
+      </nav>
+
+      <div class="side-foot">
+        <div class="side-data" id="sideDataChip">
+          <span class="dot"></span>
+          <div><strong>演示数据</strong><span>17 场 · 本地存储</span></div>
+        </div>
+        <button class="side-link" id="btnModelInfo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.2"/></svg>
+          模型与数据说明
+        </button>
+        <p class="side-note">非官方工具 · 不接入客户端<br>所有计算与数据均在本机完成</p>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1 id="pageTitle">单局分析</h1>
+          <p id="pageSubtitle">拆解一局比赛的多维数据与胜率来源</p>
+        </div>
+        <div class="topbar-stats" id="topStats"></div>
+      </header>
+
+      <main class="content">
+        <section class="page" id="page-single" aria-label="单局分析"></section>
+        <section class="page hidden" id="page-global" aria-label="全局分析"></section>
+
+        <!-- ============================== 实时胜率 ============================== -->
+        <section class="page hidden" id="page-live" aria-label="实时胜率">
+          <div class="card roster-card">
+            <div class="card-head">
+              <h2>双方选手数据</h2>
+              <div class="roster-actions">
+                <span class="hint">ELO / 完美战力决定赛前基准 · 本局 Rating / ADR / K-D 实时驱动「选手状态」</span>
+                <span class="hint roster-swipe-hint">表格可左右滑动</span>
+                <button class="btn primary sm" id="liveAutoCollect" type="button" title="通过 start_collect.bat 启动的本地服务，用 ADB 自动点击手机采集 10 名选手">开始自动采集</button>
+                <button class="btn ghost sm" id="liveRosterImport" type="button">导入采集 JSON</button>
+                <button class="btn ghost sm" id="liveRosterFromLast" type="button">载入最近一局名单</button>
+                <button class="btn ghost sm" id="liveRosterClear" type="button">清空选手</button>
+                <input type="file" id="liveRosterFile" accept=".json,application/json" hidden>
+              </div>
+            </div>
+            <div class="roster-grid" id="liveRoster"></div>
+            <div class="roster-summary" id="liveRosterSummary"></div>
+          </div>
+
+          <div class="live-grid">
+            <div class="card live-controls">
+              <div class="card-head">
+                <h2>对局状态</h2>
+                <span class="hint">选手数据在上方填写</span>
+              </div>
+
+              <div class="field">
+                <label for="liveP0">赛前基准胜率 <span class="hint">开局前模型给出的本局胜率</span></label>
+                <div class="inline-row">
+                  <div class="input-suffix">
+                    <input type="number" id="liveP0" min="1" max="99" step="0.1" value="50">
+                    <span>%</span>
+                  </div>
+                  <button class="btn ghost sm" id="liveAutoPrior" type="button">按选手 ELO 估算</button>
+                </div>
+                <p class="field-hint" id="livePriorHint">未估算时默认按均势局 41.9% 处理（含 12:12 判平）。</p>
+              </div>
+
+              <div class="field">
+                <label>当前比分 <span class="hint">先到 13 胜 · 12:12 判平</span></label>
+                <div class="score-editor">
+                  <div class="score-side us">
+                    <span class="side-label">我方</span>
+                    <div class="score-stepper">
+                      <button class="step" type="button" data-score="a" data-delta="-1" aria-label="我方减一分">−</button>
+                      <input type="number" id="liveA" min="0" max="12" value="0" inputmode="numeric" aria-label="我方比分">
+                      <button class="step" type="button" data-score="a" data-delta="1" aria-label="我方加一分">+</button>
+                    </div>
+                  </div>
+                  <span class="score-colon">:</span>
+                  <div class="score-side them">
+                    <span class="side-label">对方</span>
+                    <div class="score-stepper">
+                      <button class="step" type="button" data-score="b" data-delta="-1" aria-label="对方减一分">−</button>
+                      <input type="number" id="liveB" min="0" max="12" value="0" inputmode="numeric" aria-label="对方比分">
+                      <button class="step" type="button" data-score="b" data-delta="1" aria-label="对方加一分">+</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="chips" id="liveScorePresets">
+                  <button type="button" data-a="0" data-b="0">开局 0:0</button>
+                  <button type="button" data-a="6" data-b="6">半场 6:6</button>
+                  <button type="button" data-a="9" data-b="7">9:7</button>
+                  <button type="button" data-a="12" data-b="10">赛点 12:10</button>
+                  <button type="button" data-a="12" data-b="12">12:12</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>我方当前阵营 <span class="hint">CT 略占防守优势</span></label>
+                <div class="segmented" id="liveSide" role="group" aria-label="当前阵营">
+                  <button type="button" data-side="none" class="active">未选边</button>
+                  <button type="button" data-side="CT">CT 防守</button>
+                  <button type="button" data-side="T">T 进攻</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="liveEcon">经济差（我方 − 对方）<strong id="liveEconLabel">$0</strong></label>
+                <input type="range" id="liveEcon" min="-10000" max="10000" step="100" value="0">
+                <div class="chips" id="liveEconPresets">
+                  <button type="button" data-econ="-3000">劣势 -$3k</button>
+                  <button type="button" data-econ="0">均势</button>
+                  <button type="button" data-econ="3000">优势 +$3k</button>
+                  <button type="button" data-econ="6000">大优 +$6k</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>近 5 回合 <span class="hint">点按切换：空 → 胜 → 负；右为最近</span></label>
+                <div class="momentum" id="liveMomentum" role="group" aria-label="近5回合">
+                  <button type="button" data-idx="0">—</button>
+                  <button type="button" data-idx="1">—</button>
+                  <button type="button" data-idx="2">—</button>
+                  <button type="button" data-idx="3">—</button>
+                  <button type="button" data-idx="4">—</button>
+                </div>
+              </div>
+
+              <div class="row-between live-foot">
+                <button class="btn ghost sm" id="liveReset" type="button">重置对局状态</button>
+                <span class="hint">12:12 判平 · 非官方模型</span>
+              </div>
+            </div>
+
+            <div class="live-results" id="liveResults"></div>
+          </div>
+        </section>
+
+        <!-- ============================== 数据管理 ============================== -->
+        <section class="page hidden" id="page-data" aria-label="数据管理"></section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 悬浮提示 -->
+  <div class="chart-tip" id="chartTip" hidden></div>
+  <!-- 轻提示 -->
+  <div class="toast" id="toast" hidden></div>
+
+  <!-- 对局编辑弹窗 -->
+  <div class="modal-backdrop hidden" id="matchModal">
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="matchModalTitle">
+      <div class="modal-head">
+        <h3 id="matchModalTitle">新增对局</h3>
+        <button class="icon-btn" type="button" data-close="matchModal" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" id="matchFormBody"></div>
+      <div class="modal-foot">
+        <span class="hint" id="matchFormHint">带 * 为必填；可选字段留空时模型会按中性处理并标注。</span>
+        <div class="modal-actions">
+          <button class="btn ghost" type="button" data-close="matchModal">取消</button>
+          <button class="btn primary" type="button" id="matchFormSubmit">保存对局</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 模型说明弹窗 -->
+  <div class="modal-backdrop hidden" id="modelModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modelModalTitle">
+      <div class="modal-head">
+        <h3 id="modelModalTitle">模型与数据说明</h3>
+        <button class="icon-btn" type="button" data-close="modelModal" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" id="modelModalBody"></div>
+      <div class="modal-foot">
+        <span class="hint">非官方工具 · 不读取游戏内存 · 不修改游戏文件</span>
+        <div class="modal-actions"><button class="btn primary" type="button" data-close="modelModal">我知道了</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/engine.js"></script>
+  <script src="assets/demo-data.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
